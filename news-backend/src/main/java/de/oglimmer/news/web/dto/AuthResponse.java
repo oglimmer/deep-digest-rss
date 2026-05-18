@@ -1,6 +1,7 @@
 /* Copyright (c) 2025 by oglimmer.com / Oliver Zimpasser. All rights reserved. */
 package de.oglimmer.news.web.dto;
 
+import java.util.List;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
@@ -10,5 +11,6 @@ import lombok.ToString;
 @ToString
 public class AuthResponse {
 
-  private String authToken;
+  private String email;
+  private List<String> roles;
 }
