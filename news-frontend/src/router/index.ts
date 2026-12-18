@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 
 const NewsPage = () => import('@/pages/NewsPage.vue')
+const SpiegelPage = () => import('@/pages/SpiegelPage.vue')
 const DeveloperPage = () => import('@/pages/developer/DeveloperPage.vue')
 
 export const CONCEPT_TABS = [
@@ -24,6 +25,13 @@ const routes: RouteRecordRaw[] = [
     path: '/',
     name: 'news',
     component: NewsPage,
+  },
+  {
+    path: '/spiegel',
+    name: 'spiegel',
+    component: SpiegelPage,
+    // Own full-page layout: App.vue skips its header shell.
+    meta: { bare: true },
   },
   {
     path: '/developer',

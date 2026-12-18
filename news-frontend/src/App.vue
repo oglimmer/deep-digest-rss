@@ -93,6 +93,9 @@ onUnmounted(() => {
     </div>
   </main>
 
+  <!-- Logged in, page with its own layout (e.g. /spiegel). -->
+  <RouterView v-else-if="route.meta.bare" />
+
   <!-- Logged in: full app shell. -->
   <main v-else>
     <header class="app-header">

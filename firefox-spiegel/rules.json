@@ -1,0 +1,11 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": { "type": "redirect", "redirect": { "url": "https://news.oglimmer.com/spiegel" } },
+    "condition": {
+      "regexFilter": "^https?://(www\\.)?spiegel\\.de/?$",
+      "resourceTypes": ["main_frame"]
+    }
+  }
+]

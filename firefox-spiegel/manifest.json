@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "Spiegel → news.oglimmer.com",
+  "version": "1.1.0",
+  "description": "Opens news.oglimmer.com/spiegel instead of the spiegel.de front page, logged in with the account from credentials.js.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "spiegel-redirect@oglimmer.com"
+    }
+  },
+  "permissions": [
+    "declarativeNetRequest"
+  ],
+  "host_permissions": [
+    "*://*.spiegel.de/*"
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "redirect",
+        "enabled": true,
+        "path": "rules.json"
+      }
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://news.oglimmer.com/spiegel*",
+        "http://localhost:5173/spiegel*"
+      ],
+      "js": [
+        "credentials.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
