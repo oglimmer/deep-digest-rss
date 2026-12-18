@@ -16,6 +16,7 @@ import { useFiltersStore } from '@/stores/filters'
 import { useUiStore } from '@/stores/ui'
 import { useDigestStore } from '@/stores/digest'
 import { useModal } from '@/composables/useModal'
+import { fetchFailedBySite } from '@/api/feeds'
 
 const route = useRoute()
 const router = useRouter()
@@ -30,6 +31,13 @@ const loading = ref(false)
 const loginModal = useModal()
 const digestModal = useModal()
 const digestLoading = ref(false)
+const failedBySite = ref<Record<string, number>>({})
+const failedCount = computed(() => Object.values(failedBySite.value).reduce((a, b) => a + b, 0))
+const failedSites = computed(() =>
+  Object.entries(failedBySite.value)
+    .map(([site, n]) => `${site}: ${n}`)
+    .join(', '),
+)
 
 const articleQuery = computed(() => {
   const raw = route.query.article
@@ -76,6 +84,9 @@ onMounted(async () => {
   tagGroups.fetch()
   feeds.fetch()
   news.fetch()
+  fetchFailedBySite()
+    .then((m) => (failedBySite.value = m))
+    .catch((e) => console.warn('Could not load failed articles per site', e))
 
   if (articleQuery.value !== null) {
     await applyArticleRoute(articleQuery.value, true)
@@ -114,6 +125,11 @@ const singleNewsEntries = computed(() => {
     <FiltersBar @login="loginModal.open()" @digest="openDigest" />
   </div>
 
+  <p v-if="failedCount > 0" class="processing-warning" role="status">
+    {{ failedCount }} {{ failedCount === 1 ? 'Artikel konnte' : 'Artikel konnten' }} in den letzten
+    24 Stunden nicht verarbeitet werden ({{ failedSites }}). Details stehen im Scraper-Log.
+  </p>
+
   <SingleNewsView
     v-if="ui.singleNewsMode && (news.filtered.length > 0 || news.deepLinkedEntry)"
     :newsEntries="singleNewsEntries"
@@ -149,6 +165,17 @@ const singleNewsEntries = computed(() => {
   gap: 0.5rem;
   margin-bottom: 1.5rem;
   padding-bottom: 1rem;
+}
+
+.processing-warning {
+  margin: 0 0 1rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--error-border);
+  border-radius: 6px;
+  background-color: var(--error-bg);
+  color: var(--error-color);
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
 }
 
 .empty-state {

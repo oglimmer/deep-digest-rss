@@ -7,11 +7,15 @@ import de.oglimmer.news.db.ProcessState;
 import de.oglimmer.news.web.dto.FilterFeedItemToProcessDto;
 import de.oglimmer.news.web.dto.PatchFeedItemToProcessDto;
 import jakarta.transaction.Transactional;
+import java.net.URI;
 import java.time.Instant;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -33,6 +37,35 @@ public class FeedItemToProcessService {
       return itemToProcess;
     }
     return null;
+  }
+
+  /** Failed items since the given time, counted per site, biggest first (ties by name). */
+  public Map<String, Long> countFailedBySiteSince(Instant since) {
+    Map<String, Long> counts =
+        feedItemToProcessRepository
+            .findUrlsByProcessStateUpdatedAfter(ProcessState.FAILED, since)
+            .stream()
+            .collect(Collectors.groupingBy(FeedItemToProcessService::site, Collectors.counting()));
+    return counts.entrySet().stream()
+        .sorted(
+            Map.Entry.<String, Long>comparingByValue()
+                .reversed()
+                .thenComparing(Map.Entry.comparingByKey()))
+        .collect(
+            Collectors.toMap(
+                Map.Entry::getKey, Map.Entry::getValue, (a, b) -> a, LinkedHashMap::new));
+  }
+
+  static String site(String url) {
+    try {
+      String host = URI.create(url.trim()).getHost();
+      if (host == null) {
+        return "unbekannt";
+      }
+      return host.startsWith("www.") ? host.substring(4) : host;
+    } catch (IllegalArgumentException e) {
+      return "unbekannt";
+    }
   }
 
   public boolean getFeedItemToProcess() {

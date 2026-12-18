@@ -7,7 +7,10 @@ import de.oglimmer.news.web.dto.CreateFeedItemToProcessDto;
 import de.oglimmer.news.web.dto.FeedItemToProcessDto;
 import de.oglimmer.news.web.dto.FilterFeedItemToProcessDto;
 import de.oglimmer.news.web.dto.PatchFeedItemToProcessDto;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 import lombok.AllArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.http.ResponseEntity;
@@ -37,6 +40,13 @@ public class FeedItemToProcessController {
   public Integer checkForAvailability() {
     boolean hasNext = feedItemToProcessService.getFeedItemToProcess();
     return hasNext ? 1 : 0;
+  }
+
+  /** Articles the scraper gave up on (5 failed attempts) in the last 24 hours, per site. */
+  @GetMapping("/failed-by-site")
+  public Map<String, Long> failedBySite() {
+    return feedItemToProcessService.countFailedBySiteSince(
+        Instant.now().minus(24, ChronoUnit.HOURS));
   }
 
   @PostMapping("/filter")
