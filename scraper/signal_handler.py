@@ -25,6 +25,24 @@ def set_status():
         last_item_in_process = None
 
 
+def set_failed():
+    """Marks the current feed item as FAILED (blocked site, no point retrying)."""
+    global last_item_in_process
+    if last_item_in_process:
+        try:
+            requests.patch(
+                f"{config.URL}/api/v1/feed-item-to-process/{last_item_in_process}",
+                json={"processState": "FAILED"},
+                headers=config.AUTH_HEADERS,
+                auth=config.AUTH_BASIC,
+                timeout=10
+            )
+            logger.info(f"Marked feed item {last_item_in_process} as FAILED")
+        except Exception as e:
+            logger.error(f"Error in set_failed: {e}")
+        last_item_in_process = None
+
+
 def sigint_handler(signum, frame):
     set_status()
     sys.exit(1)

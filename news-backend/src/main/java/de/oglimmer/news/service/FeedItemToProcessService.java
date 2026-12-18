@@ -87,7 +87,8 @@ public class FeedItemToProcessService {
     switch (feedItemToProcess.getProcessState()) {
       case ProcessState.IN_PROGRESS:
         if (!patchFeedItemToProcessDto.getProcessState().equals(ProcessState.ERROR.name())
-            && !patchFeedItemToProcessDto.getProcessState().equals(ProcessState.NEW.name())) {
+            && !patchFeedItemToProcessDto.getProcessState().equals(ProcessState.NEW.name())
+            && !patchFeedItemToProcessDto.getProcessState().equals(ProcessState.FAILED.name())) {
           throw new IllegalArgumentException(
               "Cannot change state from IN_PROGRESS to "
                   + patchFeedItemToProcessDto.getProcessState());

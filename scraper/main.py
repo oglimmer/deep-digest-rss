@@ -123,9 +123,16 @@ def main() -> int:
         while True:
             try:
                 fetch_command_main()
+            except download_page.BlockedException as e:
+                logger.error(f"Error: {e}")
+                # 403 = WAF block. Give up on this item instead of retrying:
+                # retries keep the block alive and stall the queue.
+                signal_handler.set_failed()
+                continue
             except Exception as e:
                 logger.error(f"Error: {e}")
                 traceback.print_exc()
+                time.sleep(30)
                 signal_handler.set_status()
                 continue
     elif cmd == "taggroups":
