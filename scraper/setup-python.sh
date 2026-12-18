@@ -2,7 +2,7 @@
 
 set -eu
 
-virtualenv --python=/opt/homebrew/bin/python3.11 ./
+virtualenv --python="${PYTHON:-python3.12}" ./
 source ./bin/activate
 
 pip3 install -r requirements.txt
