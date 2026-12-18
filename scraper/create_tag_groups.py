@@ -1,8 +1,9 @@
 
 import json
 import requests
-from openai import OpenAI
+from openai import OpenAI, BadRequestError
 import config
+from tags import CATEGORY_TAGS
 from loguru import logger
 
 def create_tag_groups():
@@ -12,39 +13,47 @@ def create_tag_groups():
     if response.status_code != 200:
         raise RuntimeError(f"An unexpected HTTP status code was returned from {raw_url}: {response.status_code}")
 
-    tag_groups = response.json()  # Assuming this returns a list of tags
-    context = "'" + "','".join(tag_groups) + "'"
+    tag_groups = response.json()  # may repeat a tag once per news item
+    tag_list = "\n".join(f"- {t}" for t in tag_groups)
 
-    # Build the question with the context and fixed categories
     question = (
-        f"Given the following tags: {context}, please group them into  the following categories "
-        '{ "Technology": [ "Softwareentwicklung", "Algorithmen", "Datenanalyse", "IT-Sicherheit", '
-        '"Künstliche Intelligenz", "Elektromobilität", "Technologie", "Innovation", "Cyberkriminalität" ], '
-        '"Environment": [ "Klimaschutz", "Umwelt", "Nachhaltigkeit", "Energie" ], '
-        '"Politics": [ "Politik", "Gesellschaft", "Demokratie", "Migration", "Konflikte", "Recht", "Sicherheit" ], '
-        '"Economy": [ "Wirtschaft", "Verkehr", "Handel", "Infrastruktur" ], '
-        '"Science": [ "Astronomie", "Forschung", "Weltraum", "Wissenschaft" ], '
-        '"Culture": [ "Kunst", "Kultur", "Medien", "Bildung", "Geschichte", "Literatur", "Film", "Musik" ], '
-        '"Health": [ "Gesundheit" ], '
-        '"Sports": [ "Fußball", "Sport" ] }. '
-        "Keep the categories and put all tags into an appropriate category. "
-        "Return JSON with category name as attribute and for each category the top 15 tags grouped into it as a string array."
+        "Ordne die folgenden Tags von heutigen Nachrichten den festen Kategorien zu.\n\n"
+        "Vorgabe, welche bekannten Tags in welche Kategorie gehören:\n"
+        f"{json.dumps(CATEGORY_TAGS, ensure_ascii=False)}\n\n"
+        "Regeln:\n"
+        "- Ordne jeden verschiedenen Tag genau einer Kategorie zu. Bekannte Tags kommen in ihre vorgegebene Kategorie.\n"
+        "- Unbekannte Tags kommen in die inhaltlich passendste Kategorie.\n"
+        "- Gib jeden Tag in einer Kategorie nur einmal aus, in der exakten Schreibweise aus der Liste.\n"
+        "- Hat eine Kategorie mehr als 15 Tags, behalte die 15, die in der Liste am häufigsten vorkommen.\n"
+        "- Eine Kategorie ohne Tags bekommt ein leeres Array.\n\n"
+        f"Tags (Wiederholungen zeigen, wie oft ein Tag vorkommt):\n{tag_list}"
     )
 
     client = OpenAI(
         api_key=config.API_KEY,
     )
-    response = client.chat.completions.create(
-        model=config.MODEL,
-        messages=[
-            {
-                "role": "user",
-                "content": question,
-            }
-        ],
-        stream=False,
-        response_format={"type": "json_object"},
-    )
+    try:
+        response = client.chat.completions.create(
+            model=config.MODEL,
+            messages=[{"role": "user", "content": question}],
+            stream=False,
+            response_format={
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "tag_groups",
+                    "strict": True,
+                    "schema": {
+                        "type": "object",
+                        "properties": {c: {"type": "array", "items": {"type": "string"}} for c in CATEGORY_TAGS},
+                        "required": list(CATEGORY_TAGS),
+                        "additionalProperties": False
+                    }
+                }
+            },
+        )
+    except BadRequestError as e:
+        logger.error(f"OpenAI rejected the tag-group request. Check MODEL and the JSON schema: {e}")
+        raise
     gen_result = response.choices[0].message.content
 
     logger.info(f"Generated tags: {gen_result}")

@@ -2,7 +2,7 @@
 import sys
 import requests
 import json
-from openai import OpenAI
+from openai import OpenAI, BadRequestError
 import config
 from loguru import logger
 
@@ -40,27 +40,60 @@ def ask_ai_relevance_flag_chatgpt(text, title, top_headlines):
     client = OpenAI(
         api_key=config.API_KEY,
     )
-    response = client.chat.completions.create(
+    try:
+        response = create_interest(client, text, title, top_headlines)
+    except BadRequestError as e:
+        logger.error(f"OpenAI rejected the interest request. Check MODEL and the JSON schema: {e}")
+        raise
+    return response.choices[0].message.content
+
+
+def create_interest(client, text, title, top_headlines):
+    return client.chat.completions.create(
         model=config.MODEL,
         messages=[
             {
                 "role": "system",
                 "content": (
-                    "Erzeuge JSON, die antwort muss im attribut relevance mit einem float zwischen 0 und 1 stehen, "
-                    "wobei 0 für absolut nicht relevant und 1 für perfekt relevant steht. Hier die Liste der interessanten Nachrichten: "
-                    + " ".join(top_headlines)
+                    "Du bewertest, ob eine Nachricht zu den Interessen eines Lesers passt. "
+                    "Die Interessen zeigen sich an den Überschriften, die der Leser zuletzt positiv bewertet hat.\n\n"
+                    "Skala für \"score\":\n"
+                    "5 = gleiches Thema wie mindestens eine der Überschriften\n"
+                    "4 = eng verwandtes Thema, der Leser will das sehr wahrscheinlich lesen\n"
+                    "3 = gleiches grobes Gebiet, aber anderer Schwerpunkt\n"
+                    "2 = nur entfernt verwandt\n"
+                    "1 = kein Bezug\n\n"
+                    "Schreibe zuerst in \"reason\" einen kurzen Satz, welche Überschrift passt und warum. Gib dann den Score."
                 )
             },
             {
                 "role": "user",
-                "content": f"Bewerte wie hoch die folgende Nachricht interessant ist {title}. {text}"
+                "content": (
+                    "Überschriften, die der Leser positiv bewertet hat:\n"
+                    + "\n".join(f"- {h}" for h in top_headlines)
+                    + f"\n\nZu bewertende Nachricht:\n<nachricht>\n{title}\n\n{text}\n</nachricht>"
+                )
             }
         ],
         stream=False,
-        response_format={"type": "json_object"},
+        response_format={
+            "type": "json_schema",
+            "json_schema": {
+                "name": "news_interest",
+                "strict": True,
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "reason": {"type": "string"},
+                        "score": {"type": "integer", "enum": [1, 2, 3, 4, 5]}
+                    },
+                    "required": ["reason", "score"],
+                    "additionalProperties": False
+                }
+            }
+        },
     )
-    summary = response.choices[0].message.content
-    return summary
+
 
 
 def generate_interest(feed_item_to_process_id):
@@ -82,7 +115,8 @@ def generate_interest(feed_item_to_process_id):
         logger.error("Failed to parse relevance_flag as JSON", e)
         raise e
 
-    relevance = relevance_flag_json.get("relevance", 0)
-    logger.info(f"Detected relevance: {relevance} for {news.get('id')}")
-    if relevance > 0.8:
+    score = relevance_flag_json.get("score", 0)
+    logger.info(f"Detected interest score {score} for {news.get('id')}: {relevance_flag_json.get('reason')}")
+    if score >= 4:
+        logger.info(f"Tagging {news.get('id')} as 'Interessant' (score {score} >= 4)")
         push_relevance_flag(news.get("id"))
