@@ -1,14 +1,15 @@
 services:
   frontend:
-    build: news-frontend
+    build:
+      context: news-frontend
+      args:
+        - API_URL=http://localhost:8888
     ports:
       - "5173:80"
-    environment:
-      - API_URL=http://localhost:8888
   backend:
     build: news-backend
     ports:
-      - "8888:8888"
+      - "8888:8080"
     environment:
       - DB_HOST=database
       - REDIS_HOST=redis
