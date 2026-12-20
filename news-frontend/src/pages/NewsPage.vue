@@ -38,8 +38,6 @@ const failedSites = computed(() =>
     .map(([site, n]) => `${site}: ${n}`)
     .join(', '),
 )
-const zeitFailed = computed(() => 'zeit.de' in failedBySite.value)
-const zeitFailedCount = computed(() => failedBySite.value['zeit.de'] ?? 0)
 
 const articleQuery = computed(() => {
   const raw = route.query.article
@@ -130,16 +128,6 @@ const singleNewsEntries = computed(() => {
   <p v-if="failedCount > 0" class="processing-warning" role="status">
     {{ failedCount }} {{ failedCount === 1 ? 'Artikel konnte' : 'Artikel konnten' }} in den letzten
     24 Stunden nicht verarbeitet werden ({{ failedSites }}). Details stehen im Scraper-Log.
-  </p>
-
-  <p v-if="zeitFailed" class="processing-warning" role="status">
-    {{ zeitFailedCount }} zeit.de-Artikel in den letzten 24 Stunden fehlgeschlagen. Falls es neue
-    sind (nicht nur die von gestern), Cookie erneuern — auf dem Mac im Repo:
-    <code
-      >SCRAPER_API_KEY=$(kubectl -n default get secret news-secrets -o jsonpath='{.data.SCRAPER_API_KEY}'
-      | base64 -d) URL=https://news.oglimmer.com ./bin/python solve_zeit_cookie.py</code
-    >
-    (im Verzeichnis <code>scraper/</code> ausführen).
   </p>
 
   <SingleNewsView

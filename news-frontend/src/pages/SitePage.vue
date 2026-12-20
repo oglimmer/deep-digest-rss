@@ -3,10 +3,9 @@ import { computed, defineAsyncComponent } from 'vue'
 import { useRoute } from 'vue-router'
 
 // One page per site, each rebuilt from the original's front page. The map key is
-// the URL segment: /spiegel, /zeit, /heise, ...
+// the URL segment: /spiegel, /heise, ...
 const PAGES: Record<string, ReturnType<typeof defineAsyncComponent>> = {
   spiegel: defineAsyncComponent(() => import('./site/SpiegelPage.vue')),
-  zeit: defineAsyncComponent(() => import('./site/ZeitPage.vue')),
   heise: defineAsyncComponent(() => import('./site/HeisePage.vue')),
   golem: defineAsyncComponent(() => import('./site/GolemPage.vue')),
   tagesschau: defineAsyncComponent(() => import('./site/TagesschauPage.vue')),

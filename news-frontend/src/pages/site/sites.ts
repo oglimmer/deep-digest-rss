@@ -17,13 +17,6 @@ export const SITES = {
     footer:
       'Rückblick · Zusammenfassungen aus dem Spiegel-Feed von news.oglimmer.com · Kein Angebot des SPIEGEL',
   },
-  zeit: {
-    name: 'ZEIT ONLINE',
-    feedMatch: 'zeit.de',
-    excludeTags: [],
-    footer:
-      'Rückblick · Zusammenfassungen aus dem ZEIT-ONLINE-Feed von news.oglimmer.com · Kein Angebot der ZEIT',
-  },
   heise: {
     name: 'heise online',
     feedMatch: 'heise.de',
